@@ -1,1 +1,367 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>กำลังติดตั้งระบบประเมิน</title></head><body><h1>ระบบกำลังดำเนินการ</h1></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบประเมินงาน - สำนักงานประชาสัมพันธ์จังหวัดพังงา</title>
+  <style>
+    :root {
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --primary-hover: #09355c;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .header {
+      background: linear-gradient(135deg, var(--primary), #1d6fa5);
+      color: #fff;
+      padding: 20px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 76, 129, 0.15);
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+    .header p {
+      margin: 0;
+      font-size: 0.9rem;
+      opacity: 0.92;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(15, 76, 129, 0.25);
+      border-color: var(--primary);
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .alert {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: var(--success-bg); color: var(--success-text); }
+    .alert.error { background: var(--error-bg); color: var(--error-text); }
+    .item {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .score-pill {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .item-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .item-comment {
+      margin-top: 6px;
+      font-size: 0.92rem;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ระบบประเมินงานจังหวัดพังงา</h1>
+      <p>บริการสำนักงานประชาสัมพันธ์จังหวัดพังงา • เชื่อมต่อ Firebase Firestore</p>
+    </div>
+
+    <div class="status-bar">
+      <div>สถานะระบบ: <span id="auth-status" class="badge">กำลังเชื่อมต่อ...</span></div>
+      <div id="uid-display">UID: -</div>
+    </div>
+
+    <div class="card">
+      <h2>แบบฟอร์มประเมินงาน</h2>
+      <form id="eval-form">
+        <div class="field">
+          <label for="job-title">ชื่องาน / กิจกรรมประชาสัมพันธ์</label>
+          <input id="job-title" type="text" placeholder="เช่น ข่าวประชาสัมพันธ์ท่องเที่ยวพังงา" required>
+        </div>
+
+        <div class="field">
+          <label for="department">หน่วยงาน / ฝ่ายที่รับผิดชอบ</label>
+          <input id="department" type="text" placeholder="เช่น กลุ่มงานข่าวและสื่อสารมวลชน" required>
+        </div>
+
+        <div class="field">
+          <label for="score">คะแนนประเมิน (1 - 5)</label>
+          <select id="score" required>
+            <option value="5">5 - ดีเยี่ยม</option>
+            <option value="4">4 - ดีมาก</option>
+            <option value="3" selected>3 - พอใช้ / ปานกลาง</option>
+            <option value="2">2 - ควรปรับปรุง</option>
+            <option value="1">1 - ต้องแก้ไขเร่งด่วน</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="comment">ข้อเสนอแนะ / รายละเอียดเพิ่มเติม</label>
+          <textarea id="comment" rows="3" placeholder="ระบุข้อคิดเห็นหรือรายละเอียดเพิ่มเติม..."></textarea>
+        </div>
+
+        <button id="submit-btn" type="submit" disabled>กำลังเตรียมระบบ...</button>
+        <div id="form-alert" class="alert"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>รายการประเมินล่าสุด</h2>
+      <div id="eval-list" class="empty">กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2bLoFsU5vklcaB4uV9p_XH-8epU3kvv0",
+      authDomain: "doe-service-f82fb.firebaseapp.com",
+      projectId: "doe-service-f82fb",
+      storageBucket: "doe-service-f82fb.firebasestorage.app",
+      messagingSenderId: "342669071916",
+      appId: "1:342669071916:web:46f92e7044883586756389",
+      measurementId: "G-DDKJ48E9L7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const authStatusEl = document.getElementById("auth-status");
+    const uidDisplayEl = document.getElementById("uid-display");
+    const submitBtn = document.getElementById("submit-btn");
+    const form = document.getElementById("eval-form");
+    const alertEl = document.getElementById("form-alert");
+    const listEl = document.getElementById("eval-list");
+
+    function showAlert(type, message) {
+      alertEl.className = `alert show ${type}`;
+      alertEl.textContent = message;
+    }
+
+    signInAnonymously(auth).catch((err) => {
+      console.error("Anonymous sign-in error:", err);
+      authStatusEl.textContent = "เชื่อมต่อ Auth ไม่สำเร็จ";
+      showAlert("error", `เข้าสู่ระบบแบบไม่ระบุตัวตนไม่สำเร็จ: ${err.message}`);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        authStatusEl.textContent = "พร้อมใช้งาน (Anonymous)";
+        uidDisplayEl.textContent = `UID: ${user.uid.slice(0, 8)}...`;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "บันทึกการประเมิน";
+      } else {
+        authStatusEl.textContent = "รอการยืนยันตัวตน";
+        uidDisplayEl.textContent = "UID: -";
+        submitBtn.disabled = true;
+      }
+    });
+
+    const q = query(collection(db, "evaluations"), orderBy("createdAt", "desc"), limit(20));
+    onSnapshot(q, (snapshot) => {
+      if (snapshot.empty) {
+        listEl.innerHTML = '<div class="empty">ยังไม่มีข้อมูลการประเมิน ลองส่งแบบฟอร์มด้านบนเพื่อทดสอบครับ</div>';
+        return;
+      }
+
+      listEl.innerHTML = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const title = escapeHtml(data.jobTitle || "-");
+        const dept = escapeHtml(data.department || "-");
+        const score = Number(data.score || 0);
+        const comment = escapeHtml(data.comment || "");
+        const timeStr = data.createdAt?.toDate
+          ? data.createdAt.toDate().toLocaleString("th-TH")
+          : "เพิ่งบันทึก";
+
+        return `
+          <div class="item">
+            <div class="item-top">
+              <span>${title}</span>
+              <span class="score-pill">คะแนน ${score}/5</span>
+            </div>
+            <div class="item-meta">หน่วยงาน: ${dept} • ${timeStr}</div>
+            ${comment ? `<div class="item-comment">${comment}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }, (err) => {
+      console.error("Firestore snapshot error:", err);
+      listEl.innerHTML = `<div class="empty">โหลดข้อมูลจาก Firestore ไม่ได้: ${escapeHtml(err.message)}</div>`;
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      if (!user) {
+        showAlert("error", "ยังไม่พร้อมบันทึก กรุณารอสักครู่");
+        return;
+      }
+
+      const jobTitle = document.getElementById("job-title").value.trim();
+      const department = document.getElementById("department").value.trim();
+      const score = Number(document.getElementById("score").value);
+      const comment = document.getElementById("comment").value.trim();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "กำลังบันทึก...";
+
+      try {
+        await addDoc(collection(db, "evaluations"), {
+          jobTitle,
+          department,
+          score,
+          comment,
+          uid: user.uid,
+          createdAt: serverTimestamp()
+        });
+        form.reset();
+        document.getElementById("score").value = "3";
+        showAlert("success", "บันทึกข้อมูลการประเมินลง Firestore เรียบร้อยแล้วครับ");
+      } catch (err) {
+        console.error("Add doc error:", err);
+        showAlert("error", `บันทึกข้อมูลไม่สำเร็จ: ${err.message}`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "บันทึกการประเมิน";
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+  </script>
+</body>
+</html>
